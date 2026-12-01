@@ -21,9 +21,14 @@ italiano semplice, senza gergo tecnico.
 
 - `index.html` — pagina, interfaccia (schermata iniziale, mappa, schede info), percorsi dei modelli 3D.
 - `main.js` — motore principale **già compilato** (three.js + logica del gioco in un unico file
-  minificato). I sorgenti originali non ci sono più: evita di modificarlo se possibile.
-  Le nuove funzioni vanno in file separati agganciati alla scena tramite `window.__v`
-  (come fanno `graphics.js` e `devtools.js`).
+  minificato). Evita di modificarlo se possibile: le nuove funzioni vanno in file separati
+  agganciati alla scena tramite `window.__v` (come fanno `graphics.js` e `devtools.js`).
+- `src/app.pretty.reference.js` — la parte "gioco" di main.js resa leggibile: usala per capire
+  come funziona il motore (nomi e struttura) prima di agganciarti o di fare una modifica mirata.
+- `blender/scripts/` — script Blender che costruiscono il modello della città
+  (`build_facades.py` genera le texture delle facciate, `apply_facades.py` le applica partendo da
+  `blender/orig/viareggio.glb` e produce `models/viareggio-v2.glb.bin`).
+- `tools/shot.py` — apre il gioco in Chrome headless e salva uno screenshot (per controllare le modifiche).
 - `graphics.js` — migliorie grafiche (mare, spiaggia, alberi, arredo urbano, luce).
 - `devtools.js` — strumenti di debug.
 - `world.json` — dati della città (strade, edifici, contorni).
@@ -39,3 +44,4 @@ italiano semplice, senza gergo tecnico.
 ## Registro
 
 - 2026-12-01: progetto spostato su GitHub per lavorarci in due.
+- 2026-12-01: aggiunti modello della città, script Blender, riferimento leggibile del motore.
