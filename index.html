@@ -1,0 +1,181 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Viareggio 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: videogioco estivo a mondo aperto, caldo e leggibile
+   IDEA: la cartolina della Passeggiata al tramonto: blu mare, sabbia, oro delle maioliche Liberty
+   PICTURE: la città 3D a tutto schermo; l'interfaccia sta negli angoli come in un gioco
+   COLOUR and TYPE: blu notte #0e2a42 per pannelli, sabbia #f4e7cc, accento oro #ffc23d; Outfit
+   LAYOUT: ora e pulsanti in alto a sinistra, mappa in alto a destra, azioni in basso; pannello storia a destra (sotto su telefono) */
+:root{--sea:#0e2a42;--sea2:#1b4f78;--sand:#f4e7cc;--gold:#ffc23d;--ink:#10202e;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e2a42;font:16px/1.5 Outfit,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#loading,#start{position:fixed;inset:0;display:grid;place-items:center;padding:24px;z-index:20;transition:opacity .6s;
+  background:linear-gradient(180deg,rgba(14,42,66,.1),rgba(14,42,66,.8)),linear-gradient(180deg,#f2a76b 0%,#f6cf98 38%,#7fb1d6 38.5%,#2a6c9c 62%,#e9d3a3 62.5%,#d9bd84 100%)}
+#loading.done{opacity:0;pointer-events:none}
+#start{background:rgba(14,42,66,.42);z-index:19}
+.card{width:min(540px,100%);background:var(--sea);color:var(--sand);border-radius:22px;padding:clamp(22px,4vw,36px);box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.card h1{margin:0 0 6px;font-size:clamp(36px,7vw,52px);line-height:1.05;font-weight:800;color:#fff}
+.card h1 b{color:var(--gold)}
+.card p{margin:0 0 18px;color:#d9e6ef}
+.track{height:10px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+#bar{height:100%;width:0;background:var(--gold);transition:width .2s}
+#loadmsg{margin-top:10px;font-size:14px;color:#b9cfdf}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0 0 22px;font-size:15px;color:#d9e6ef}
+kbd{display:inline-block;min-width:28px;padding:2px 7px;border-radius:7px;background:#fff;color:var(--sea);font:600 14px Outfit,sans-serif;text-align:center;box-shadow:0 2px 0 #9fb6c8}
+.big{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--gold);color:var(--sea);font-weight:800;font-size:19px;box-shadow:0 5px 0 #b88200}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b88200}
+.t-only{display:none}body.touch .t-only{display:contents}body.touch .k-only{display:none}
+.credit{margin-top:14px;font-size:12.5px;color:#9fb6c8}
+.hud{display:none}body.playing .hud{display:block}
+.pill{position:fixed;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(14,42,66,.82);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);backdrop-filter:blur(6px)}
+#clock{left:16px;top:calc(16px + var(--st));font-variant-numeric:tabular-nums;font-size:20px;font-weight:800}
+#timebtn{left:110px;top:calc(16px + var(--st))}
+#soundbtn{left:206px;top:calc(16px + var(--st))}
+#mini{position:fixed;right:16px;top:calc(16px + var(--st));width:min(190px,32vw);aspect-ratio:1;border-radius:50%;border:4px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#3f86b8}
+body.mapopen #mini{inset:0;margin:auto;width:min(92vw,92vh);height:min(92vw,92vh);border-radius:20px;z-index:12}
+#mapbtn{right:16px;top:calc(16px + var(--st) + min(190px,32vw) + 12px)}
+#speed{right:16px;bottom:calc(24px + var(--sb));font-size:28px;font-weight:800;min-height:56px;font-variant-numeric:tabular-nums}
+body.touch #speed{bottom:calc(130px + var(--sb))}
+#toast{left:50%;top:calc(70px + var(--st));transform:translateX(-50%);font-size:18px}
+#tp{position:fixed;left:16px;top:calc(16px + var(--st));bottom:16px;width:min(300px,80vw);overflow:auto;z-index:13;background:var(--sea);color:#fff;border-radius:18px;padding:16px}
+#tp h2{margin:0 0 4px;font-size:20px}#tp p{margin:0 0 12px;font-size:14px;color:#b9cfdf}
+#tplist{display:grid;gap:6px}
+#tplist button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:var(--sea2);color:#fff;text-align:left}
+#tplist button:hover{background:#246594}
+#tplist small{color:var(--gold);white-space:nowrap}
+#mapclose{margin-top:12px;width:100%;min-height:44px;border:0;border-radius:10px;background:var(--gold);color:var(--sea);font-weight:800}
+@media(max-width:600px){#tp{top:auto;bottom:0;left:0;right:0;width:auto;max-height:42vh;border-radius:18px 18px 0 0;padding-bottom:calc(16px + var(--sb))} body.mapopen #mini{top:calc(10px + var(--st));bottom:auto;width:94vw;height:94vw} #soundbtn{display:none}}
+#interact{position:fixed;left:50%;bottom:calc(28px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:10px;min-height:52px;max-width:92vw;padding:8px 18px 8px 10px;border-radius:30px;background:rgba(14,42,66,.9);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:600}
+#interact kbd{background:var(--gold)}
+#interact span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.touch #interact{display:none}
+#hint{position:fixed;left:16px;bottom:calc(16px + var(--sb));padding:8px 12px;border-radius:10px;background:rgba(14,42,66,.75);color:#fff;font-size:14px}
+body.locked #hint .unl{display:none}body:not(.locked) #hint .lk{display:none}body.touch #hint{display:none}
+#info{position:fixed;right:16px;top:16px;bottom:16px;width:min(430px,calc(100vw - 32px));z-index:15;display:flex;flex-direction:column;background:var(--sand);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+#info header{background:var(--sea);color:#fff;padding:22px 22px 18px}
+#info h2{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.08;text-wrap:balance}
+#iyear{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:20px;background:var(--gold);color:var(--sea);font-weight:800;font-size:14px}
+#itext{margin:0;padding:20px 22px 8px;overflow:auto;flex:1;font-size:17px;line-height:1.6;user-select:text;-webkit-user-select:text}
+#isv{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 22px 10px;min-height:46px;border-radius:14px;border:2px solid var(--sea);color:var(--sea);font-weight:800;text-decoration:none}
+#isv:hover{background:#fff}
+#iclose{margin:0 22px 22px;min-height:50px;border:0;border-radius:14px;background:var(--sea);color:#fff;font-weight:800;font-size:17px}
+@media(max-width:600px){#info{left:0;right:0;bottom:0;top:auto;width:auto;max-height:76vh;border-radius:22px 22px 0 0;padding-bottom:var(--sb)}}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);display:none;pointer-events:none}
+#joy.on{display:block}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.85)}
+.round{display:none;position:fixed;width:74px;height:74px;border-radius:50%;border:3px solid #fff;background:rgba(14,42,66,.75);color:#fff;font-weight:800;font-size:15px}
+body.touch .round{display:block}
+#runbtn{right:20px;bottom:calc(36px + var(--sb))}
+#actbtn{right:104px;bottom:calc(36px + var(--sb));background:var(--gold);color:var(--sea);border-color:var(--gold)}
+#runbtn.on{background:var(--gold);color:var(--sea)}
+#joyhint{display:none;position:fixed;left:20px;bottom:calc(36px + var(--sb));width:120px;height:120px;border-radius:50%;border:2px dashed rgba(255,255,255,.7);color:#fff;font-size:13px;text-align:center;place-items:center;padding:16px;pointer-events:none;text-shadow:0 1px 3px #000}
+body.touch #joyhint{display:grid}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading"><div class="card">
+  <h1>Viareggio <b>3D</b></h1>
+  <p>Sto costruendo la città: palazzi, strade, spiaggia, auto e persone…</p>
+  <div class="track"><div id="bar"></div></div>
+  <div id="loadmsg">Il primo caricamento pesa circa 17 MB.</div>
+</div></div>
+<div id="start" hidden><div class="card">
+  <h1>Viareggio <b>3D</b></h1>
+  <p>Gira per la città vera a piedi o in Vespa, tra traffico e passanti. Cerca i segnalini dorati per scoprire la storia dei monumenti.</p>
+  <div class="keys">
+    <span class="k-only"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span class="k-only">camminare · guidare</span>
+    <span class="k-only"><kbd>Mouse</kbd></span><span class="k-only">ruotare la visuale (rotella: zoom)</span>
+    <span class="k-only"><kbd>Shift</kbd></span><span class="k-only">correre · accelerare al massimo</span>
+    <span class="k-only"><kbd>F</kbd></span><span class="k-only">salire o scendere dalla Vespa</span>
+    <span class="k-only"><kbd>E</kbd></span><span class="k-only">leggere la storia del monumento vicino</span>
+    <span class="k-only"><kbd>T</kbd> · <kbd>M</kbd></span><span class="k-only">cambiare ora del giorno · mappa</span>
+    <span class="t-only"><span>Pollice sinistro</span><span>camminare e guidare</span><span>Trascina a destra</span><span>ruotare la visuale</span><span>Pulsante giallo</span><span>Vespa o storia del monumento</span></span>
+  </div>
+  <button class="big" id="go">Entra in città</button>
+  <div class="credit">Dati cartografici © OpenStreetMap contributors (ODbL). Città ricostruita in Blender. Personaggio e animazioni: Mixamo, dagli esempi di three.js.</div>
+</div></div>
+<div class="hud">
+  <div class="pill" id="clock">18:24</div>
+  <button class="pill" id="timebtn">Ora</button>
+  <button class="pill" id="soundbtn">Audio: sì</button>
+  <canvas id="mini"></canvas>
+  <button class="pill" id="mapbtn">Mappa</button>
+  <div class="pill" id="speed" hidden></div>
+  <div class="pill" id="toast" hidden></div>
+  <div id="hint"><span class="unl">Clicca per controllare la visuale col mouse</span><span class="lk"><kbd>Esc</kbd> libera il mouse · <kbd>M</kbd> mappa</span></div>
+  <div id="interact" hidden><kbd id="ikey">E</kbd><span id="iname"></span></div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="joyhint">Trascina qui per muoverti</div>
+  <button class="round" id="runbtn">Corri</button>
+  <button class="round" id="actbtn" hidden>Vespa</button>
+</div>
+<aside id="tp" hidden>
+  <h2>Monumenti</h2>
+  <p>Scegli un luogo per andarci subito.</p>
+  <div id="tplist"></div>
+  <button id="mapclose">Chiudi mappa</button>
+</aside>
+<section id="info" hidden aria-live="polite">
+  <header><h2 id="itit"></h2><span id="iyear"></span></header>
+  <p id="itext"></p>
+  <a id="isv" href="#" target="_blank" rel="noopener">Guardalo su Google Street View ↗</a>
+  <button id="iclose">Continua a esplorare</button>
+</section>
+<script>window.ASSETS_FALLBACK = { city: '/_blob/dc6ecd30aa1c5fdbe2eb386f738ce5d1' };
+window.ASSETS = { city: 'models/viareggio-v2.glb.bin', char: '/_blob/5b55cdce5a272e96966955a19af29460', anims: '/_blob/71d6b82f9e791891882f18d946ea71a1', monuments: '/_blob/9ce7446e07fb36c6d58f336cae6aa241', veg: '/_blob/2e4e8ca3aa65825475d2101dd2cf7ae2' };</script>
+<script>/* in locale (http://localhost) o su GitHub Pages usa i file nella cartella del progetto */
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /\.github\.io$/.test(location.hostname)) window.ASSETS_FALLBACK = null, window.ASSETS = { city: 'models/viareggio-v2.glb.bin', char: 'local/michelle.glb', anims: 'local/anims.glb', monuments: 'local/monuments.glb', veg: 'local/vegetation.glb' };</script>
+<script>/* prova automatica in locale: ?auto entra in città da solo */
+if (/[?&]auto/.test(location.search)) { var __ai = setInterval(function () { var st = document.getElementById('start'), gb = document.getElementById('go'); if (st && !st.hidden && !gb.disabled) { clearInterval(__ai); document.getElementById('go').click(); } }, 300); }</script>
+<script>/* modalità leggera: si attiva da sola se la scheda grafica si è bloccata; #full nel link torna alla qualità piena */
+try {
+  if (location.hash === '#full') localStorage.removeItem('vg_safe');
+  window.__safe = localStorage.getItem('vg_safe') === '1';
+} catch (e) {}
+</script>
+<script src="main.js"></script>
+<script>
+(function () {
+  var c = document.getElementById('c');
+  c.addEventListener('webglcontextlost', function (e) {
+    e.preventDefault();
+    var msg = document.createElement('div');
+    msg.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;z-index:60;background:#0e2a42;color:#fff;font:600 18px Outfit,system-ui,sans-serif;text-align:center;padding:24px';
+    if (!window.__safe) {
+      try { localStorage.setItem('vg_safe', '1'); } catch (er) {}
+      msg.textContent = 'La scheda grafica si è bloccata: riavvio in modalità leggera…';
+      document.body.appendChild(msg);
+      setTimeout(function () { location.reload(); }, 1500);
+    } else {
+      msg.textContent = 'La scheda grafica si è bloccata anche in modalità leggera. Chiudi le altre schede e ricarica la pagina.';
+      document.body.appendChild(msg);
+    }
+  });
+  if (window.__safe) addEventListener('load', function () {
+    var n = document.createElement('div');
+    n.style.cssText = 'position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;padding:8px 14px;border-radius:12px;background:rgba(14,42,66,.9);color:#fff;font:600 14px Outfit,system-ui,sans-serif';
+    n.textContent = 'Modalità leggera attiva (senza ombre) perché la scheda grafica si era bloccata';
+    document.body.appendChild(n); setTimeout(function () { n.remove(); }, 9000);
+  });
+})();
+</script>
+<script src="graphics.js"></script>
+<script src="devtools.js"></script>
+</body>
+</html>
+
+</body></html>
